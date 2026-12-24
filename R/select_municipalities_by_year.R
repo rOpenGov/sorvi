@@ -29,13 +29,16 @@ get_municipalities <- function(year = 2002, type = "sf") {
   filtered_dataset <- full_dataset_with_sf %>%
     group_by(.data$kunta_nro) %>%
     arrange(.data$kunta_nro, desc(.data$startyear)) %>%
-    filter(.data$startyear <= year & .data$endyear >= year | .data$startyear < year & is.na(.data$endyear))
+    filter(.data$startyear <= year & .data$endyear >= year | .data$startyear <= year & is.na(.data$endyear))
 
   for (i in 1:nrow(filtered_dataset)){
     if (st_is_empty(filtered_dataset[i,])){
       starting_year <- as.numeric(filtered_dataset[i,]$startyear)
       single_municipality_timeworm <- full_dataset_with_sf[which(full_dataset_with_sf$kunta_nro == filtered_dataset$kunta_nro[i]),]
       single_municipality_timeworm <- single_municipality_timeworm[which(single_municipality_timeworm$endyear < starting_year),]
+      # Most recent earlier instances first, so that the closest available
+      # geometry in time is used rather than the oldest one
+      single_municipality_timeworm <- single_municipality_timeworm[order(single_municipality_timeworm$endyear, decreasing = TRUE),]
       # This loop will take the first available geometry from a single municipality timeworm
       if (nrow(single_municipality_timeworm) > 0){
         for (j in 1:nrow(single_municipality_timeworm)){
